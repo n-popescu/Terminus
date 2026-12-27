@@ -488,6 +488,7 @@ static double kstack_park(int n)
 static void **sq;
 static volatile int sq_n;
 static int sq_cap;
+static size_t sq_hold_cap;
 static volatile int sustain_stop;
 static pthread_t sustain_tid;
 static int sustain_live;
@@ -526,24 +527,49 @@ static void sq_fill(uint64_t *p, uint64_t x)
 		memcpy(p + o, p, 1u << 20);
 }
 
+/* Keep the hold below half of physical RAM. On devices where the app gets a
+ * large jetsam limit, filling up to that limit alone can starve the whole
+ * system and make iOS kill the foreground app for a page shortage. */
+static size_t squeeze_hold_cap(size_t avail)
+{
+	uint64_t ram = 0;
+	size_t len = sizeof ram;
+	if (sysctlbyname("hw.memsize", &ram, &len, NULL, 0) || !ram)
+		return avail;
+	size_t cap = (size_t)(ram >> 1);
+	return cap > SQ_CHUNK ? cap : SQ_CHUNK;
+}
+
 /* Returns the MB held. */
 static size_t squeeze(void)
 {
 	size_t avail = os_proc_available_memory();
 	if (!avail)
 		return 0;
-	sq_cap = (int)(avail / SQ_CHUNK) + 1;
+	sq_hold_cap = squeeze_hold_cap(avail);
+	size_t max_hold = avail < sq_hold_cap ? avail : sq_hold_cap;
+	sq_cap = (int)(max_hold / SQ_CHUNK) + 1;
 	if (!(sq = calloc((size_t)sq_cap, sizeof *sq)))
 		return 0;
 	uint64_t x = 0x243F6A8885A308D3ull ^ (uint64_t)getpid();
-	while (sq_n < sq_cap && os_proc_available_memory() > SQ_APP_MARGIN + SQ_CHUNK) {
+	while (sq_n < sq_cap &&
+	       (size_t)(sq_n + 1) * SQ_CHUNK <= sq_hold_cap &&
+	       os_proc_available_memory() > SQ_APP_MARGIN + SQ_CHUNK) {
 		uint64_t *p = mmap(NULL, SQ_CHUNK, PROT_READ | PROT_WRITE,
 				   MAP_PRIVATE | MAP_ANON, -1, 0);
 		if (p == MAP_FAILED)
 			break;
 		sq_fill(p, x ^ (uint64_t)sq_n << 32);
 		sq[sq_n++] = p;
+		if ((sq_n & 15) == 0) {
+			printf("[*] squeeze: %zu MB held, %zu MB free before jetsam\n",
+			       (size_t)sq_n * (SQ_CHUNK >> 20),
+			       os_proc_available_memory() >> 20);
+		}
 	}
+	printf("[*] squeeze: %zu MB held, %zu MB free before jetsam (cap %zu MB)\n",
+	       (size_t)sq_n * (SQ_CHUNK >> 20),
+	       os_proc_available_memory() >> 20, sq_hold_cap >> 20);
 	sustain_stop = 0;
 	sustain_live = !pthread_create(&sustain_tid, NULL, sustain_thread, NULL);
 	return (size_t)sq_n * (SQ_CHUNK >> 20);
@@ -558,11 +584,17 @@ static void squeeze_hold(void)
 		return;
 	size_t avail = os_proc_available_memory();
 	if (avail < SQ_APP_MARGIN / 2 && sq_n > 0) {
-		pthread_mutex_lock(&sq_lock);
-		munmap(sq[--sq_n], SQ_CHUNK);
-		sq[sq_n] = NULL;
-		pthread_mutex_unlock(&sq_lock);
-	} else if (avail > SQ_APP_MARGIN + SQ_CHUNK && sq_n < sq_cap) {
+		do {
+			pthread_mutex_lock(&sq_lock);
+			if (sq_n > 0) {
+				munmap(sq[--sq_n], SQ_CHUNK);
+				sq[sq_n] = NULL;
+			}
+			pthread_mutex_unlock(&sq_lock);
+			avail = os_proc_available_memory();
+		} while (sq_n > 0 && avail < SQ_APP_MARGIN / 2);
+	} else if (avail > SQ_APP_MARGIN + SQ_CHUNK && sq_n < sq_cap &&
+	           (size_t)(sq_n + 1) * SQ_CHUNK <= sq_hold_cap) {
 		uint64_t *p = mmap(NULL, SQ_CHUNK, PROT_READ | PROT_WRITE,
 				   MAP_PRIVATE | MAP_ANON, -1, 0);
 		if (p != MAP_FAILED) {
