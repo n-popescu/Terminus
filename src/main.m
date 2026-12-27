@@ -20,6 +20,7 @@ static NSString *SystemValue(const char *name)
 @interface TerminusViewController : UIViewController
 @property(nonatomic) UITextView *output;
 @property(nonatomic) UIButton *runButton;
+@property(nonatomic) UIButton *shareButton;
 @property(nonatomic) NSMutableArray<NSString *> *pendingLogs;
 @property(nonatomic) BOOL logFlushPending;
 @property(nonatomic) BOOL running;
@@ -61,8 +62,19 @@ static NSString *SystemValue(const char *name)
     [self.runButton addTarget:self action:@selector(run)
              forControlEvents:UIControlEventTouchUpInside];
 
+    self.shareButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    self.shareButton.translatesAutoresizingMaskIntoConstraints = NO;
+    self.shareButton.backgroundColor = UIColor.whiteColor;
+    self.shareButton.tintColor = UIColor.blackColor;
+    self.shareButton.titleLabel.font = [UIFont monospacedSystemFontOfSize:14
+                                                               weight:UIFontWeightSemibold];
+    [self.shareButton setTitle:@"SHARE LOG" forState:UIControlStateNormal];
+    [self.shareButton addTarget:self action:@selector(shareLog)
+               forControlEvents:UIControlEventTouchUpInside];
+
     [self.view addSubview:self.output];
     [self.view addSubview:self.runButton];
+    [self.view addSubview:self.shareButton];
     UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
     [NSLayoutConstraint activateConstraints:@[
         [self.output.topAnchor constraintEqualToAnchor:safe.topAnchor],
@@ -71,11 +83,16 @@ static NSString *SystemValue(const char *name)
         [self.output.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor
                                                    constant:-12],
         [self.output.bottomAnchor constraintEqualToAnchor:self.runButton.topAnchor],
-        [self.runButton.leadingAnchor constraintEqualToAnchor:self.output.leadingAnchor],
         [self.runButton.trailingAnchor constraintEqualToAnchor:self.output.trailingAnchor],
         [self.runButton.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor
                                                     constant:-10],
         [self.runButton.heightAnchor constraintEqualToConstant:44],
+        [self.runButton.widthAnchor constraintEqualToAnchor:self.shareButton.widthAnchor],
+        [self.shareButton.leadingAnchor constraintEqualToAnchor:self.output.leadingAnchor],
+        [self.shareButton.trailingAnchor constraintEqualToAnchor:self.runButton.leadingAnchor
+                                                       constant:-8],
+        [self.shareButton.bottomAnchor constraintEqualToAnchor:self.runButton.bottomAnchor],
+        [self.shareButton.heightAnchor constraintEqualToAnchor:self.runButton.heightAnchor],
     ]];
 }
 
@@ -147,6 +164,28 @@ static NSString *SystemValue(const char *name)
         [self.runButton setTitle:status == KRWStatusOK ? @"PASS" : @"TRY AGAIN"
                          forState:UIControlStateNormal];
     });
+}
+
+- (void)shareLog
+{
+    NSString *logText = self.output.text ?: @"";
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"log.txt"];
+    NSError *error = nil;
+    if (![logText writeToFile:path atomically:YES
+                    encoding:NSUTF8StringEncoding error:&error]) {
+        [self append:[NSString stringWithFormat:@"Could not export log: %@",
+            error.localizedDescription ?: @"unknown error"]];
+        return;
+    }
+    NSURL *url = [NSURL fileURLWithPath:path];
+    UIActivityViewController *controller = [[UIActivityViewController alloc]
+        initWithActivityItems:@[url] applicationActivities:nil];
+    if (controller.popoverPresentationController) {
+        controller.popoverPresentationController.sourceView = self.shareButton;
+        controller.popoverPresentationController.sourceRect = self.shareButton.bounds;
+        controller.popoverPresentationController.permittedArrowDirections = 0;
+    }
+    [self presentViewController:controller animated:YES completion:nil];
 }
 
 - (void)run
