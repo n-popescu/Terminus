@@ -528,10 +528,13 @@ static const KRWTargetProfile kProfiles[] = {
     },
     {
         // iPhone 17 (A19, iPhone18,3) on 27.2 beta 4 (24B5110a).
-        // Statically derived from the exact 24B5110a kernelcache
-        // (SHA-256 f027b9bc92f388ea54751e2f1dacc388fbee6b06f3217a92a0e4255abc26d5b8)
+        // Kernel addresses statically derived from the exact 24B5110a
+        // kernelcache (SHA-256
+        // f027b9bc92f388ea54751e2f1dacc388fbee6b06f3217a92a0e4255abc26d5b8)
         // with tools/offsetfinder2. The ANE kext is AppleH16ANEInterface
-        // (subtype 10). Hardware validation is still required.
+        // (subtype 10). Uses the H18 carrier set validated on iPhone18,3
+        // 24B119/24B156; full runtime validation on 24B5110a is pending
+        // (KASLR recovery passed on device).
         .identifier = "iphone18,3-24B5110a",
         .machine = "iPhone18,3",
         .build = "24B5110a",
@@ -569,10 +572,10 @@ static const KRWTargetProfile kProfiles[] = {
         .readSinkLowPlane = 235,
         .readSinkHighPlane = 236,
         .hwxCPUSubtype = 10,
-        .readTemplate = "read_s10_template",
+        .readTemplate = "read_template",
         .readTemplateSize = 65536,
         .readTemplateSHA256 =
-            "de8938698eaa106637d8082fb6c2e120b5ebad855eec26caf56160d721c0eb7c",
+            "40105d616b233d7cc629b5ab58f213d419ae00c2840d3d5771ce337b08cb1e24",
         .writeTemplate = "write_max_template",
         .writeTemplateSize = 81920,
         .writeTemplateSHA256 =
@@ -584,10 +587,10 @@ static const KRWTargetProfile kProfiles[] = {
         .exactWriteTemplateSize = 81920,
         .exactWriteTemplateSHA256 =
             "8c176a4379c7c7ad30558ba5452c3f1f573f7b3bb430ddff48ae14a08cc8b636",
-        .zeroTemplate = "zero_s10_template",
+        .zeroTemplate = "zero_template",
         .zeroTemplateSize = 65536,
         .zeroTemplateSHA256 =
-            "28d98dcf58375515988aa6e2bc721af5a4713a29507e1abfa4ad4bdb532ad2fd",
+            "2b75edc7f48c90260ede274c2934d835d4e3f9b918fd11e82a9aca9c5af44d63",
         .zeroMapCount = 1,
     },
 };

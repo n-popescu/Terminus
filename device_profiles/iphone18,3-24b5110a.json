@@ -34,6 +34,7 @@
     "host_stats_signature": "0xfffffe000ac9c440",
     "host_stats_variant": "umull",
     "hwx_cpu_subtype": 10,
+    "runtime_kaslr_test": "2026-12-27: KASLR slide 0x47414000 recovered on iPhone18,3/24B5110a; KRW proof pending",
     "socket_carrier": {
       "fd_ofiles": "0x28",
       "filedesc_fd_cdir": "0x48",
@@ -122,8 +123,8 @@
   "status": "candidate",
   "templates": [
     {
-      "name": "read_s10_template",
-      "sha256": "de8938698eaa106637d8082fb6c2e120b5ebad855eec26caf56160d721c0eb7c",
+      "name": "read_template",
+      "sha256": "40105d616b233d7cc629b5ab58f213d419ae00c2840d3d5771ce337b08cb1e24",
       "size": 65536
     },
     {
@@ -137,8 +138,8 @@
       "size": 81920
     },
     {
-      "name": "zero_s10_template",
-      "sha256": "28d98dcf58375515988aa6e2bc721af5a4713a29507e1abfa4ad4bdb532ad2fd",
+      "name": "zero_template",
+      "sha256": "2b75edc7f48c90260ede274c2934d835d4e3f9b918fd11e82a9aca9c5af44d63",
       "size": 65536
     }
   ],
