@@ -118,9 +118,25 @@
   "generated_from": "data/offsets.db",
   "kernel_sha256": "f027b9bc92f388ea54751e2f1dacc388fbee6b06f3217a92a0e4255abc26d5b8",
   "machine": "iPhone18,3",
-  "runtime_validated": false,
+  "runtime_validated": true,
+  "runtime_validation": {
+    "api_probe": "KRW_API PROBE PASS",
+    "build": "24B5110a",
+    "capabilities": "0xfef",
+    "console": "kernel I/O conformance passed.",
+    "date": "2026-12-27",
+    "device": "iPhone18,3",
+    "kaslr": {
+      "base": "0xfffffe004e420000",
+      "slide": "0x0000000047414000",
+      "status": "PASS"
+    },
+    "kernel_uuid": "BA3624F9-FC8C-3D1A-999A-E3652F6DCAB3",
+    "proof": "KRW PROOF PASS",
+    "proof_total_ms": 87461
+  },
   "schema": 1,
-  "status": "candidate",
+  "status": "runtime-validated",
   "templates": [
     {
       "name": "read_template",
@@ -143,5 +159,5 @@
       "size": 65536
     }
   ],
-  "templates_validated": false
+  "templates_validated": true
 }
